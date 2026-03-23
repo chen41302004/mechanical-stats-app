@@ -1,0 +1,62 @@
+import streamlit as st
+import pandas as pd
+import numpy as np
+
+# 頁面設定
+st.set_page_config(page_title="機械工程數據統計工具", layout="wide")
+
+st.title("📊 基本描述性統計量計算工具")
+st.write("本工具專為數值分析設計，提供基於數學公式的準確統計結果。")
+
+# 檔案上傳
+uploaded_file = st.file_uploader("請上傳 CSV 或 Excel 檔案", type=["csv", "xlsx"])
+
+if uploaded_file is not None:
+    try:
+        # 讀取數據
+        if uploaded_file.name.endswith('.csv'):
+            df = pd.read_csv(uploaded_file)
+        else:
+            df = pd.read_excel(uploaded_file)
+
+        st.subheader("數據預覽")
+        st.dataframe(df.head())
+
+        # 篩選數值欄位
+        numeric_cols = df.select_dtypes(include=[np.number]).columns.tolist()
+
+        if len(numeric_cols) > 0:
+            selected_col = st.selectbox("請選擇要分析的數值欄位 (如：應力、溫度、轉速)", numeric_cols)
+            
+            # 獲取數據
+            data = df[selected_col].dropna()
+
+            # 計算統計量
+            stats = {
+                "樣本數 (n)": len(data),
+                "平均值 (Mean)": data.mean(),
+                "標準差 (Std Dev)": data.std(),
+                "變異係數 (CV)": data.std() / data.mean() if data.mean() != 0 else 0,
+                "最小值 (Min)": data.min(),
+                "第一四分位數 (Q1)": data.quantile(0.25),
+                "中位數 (Median)": data.median(),
+                "第三四分位數 (Q3)": data.quantile(0.75),
+                "最大值 (Max)": data.max(),
+                "全距 (Range)": data.max() - data.min()
+            }
+
+            # 顯示結果
+            st.subheader(f"分析結果：{selected_col}")
+            col1, col2 = st.columns(2)
+            
+            res_df = pd.DataFrame(list(stats.items()), columns=["統計項目", "數值"])
+            col1.table(res_df)
+
+            # 視覺化：盒鬚圖 (Boxplot) 判斷離群值
+            st.subheader("數據分佈可視化")
+            st.box_plot(data=df, y=selected_col)
+            
+    except Exception as e:
+        st.error(f"錯誤：{e}")
+else:
+    st.info("期待您上傳實驗數據進行分析。")
